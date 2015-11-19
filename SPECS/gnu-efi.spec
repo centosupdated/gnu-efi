@@ -1,26 +1,26 @@
 Summary: Development Libraries and headers for EFI
 Name: gnu-efi
-Version: 3.0u
+Version: 3.0.2
 Release: 2%{?dist}
+Epoch: 1
 Group: Development/System
 License: BSD 
 URL: ftp://ftp.hpl.hp.com/pub/linux-ia64
-Source: ftp://ftp.hpl.hp.com/pub/linux-ia64/gnu-efi_%{version}.orig.tar.gz
-Patch0001: 0001-fix-compilation-on-x86_64-without-HAVE_USE_MS_ABI.patch
-Patch0002: 0002-be-more-pedantic-when-linking.patch
-Patch0003: 0003-Sample-boot-service-driver.patch
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
-ExclusiveArch: x86_64
+ExclusiveArch: x86_64 aarch64
 BuildRequires: git
+Source: http://superb-dca2.dl.sourceforge.net/project/gnu-efi/gnu-efi-%{version}.tar.bz2
 
 %define debug_package %{nil}
 
 # Figure out the right file path to use
-%if 0%{?rhel}
-%global efidir redhat
+%global efidir %(eval echo $(grep ^ID= /etc/os-release | sed -e 's/^ID=//' -e 's/rhel/redhat/'))
+
+%ifarch x86_64
+%global efiarch x86_64
 %endif
-%if 0%{?fedora}
-%global efidir fedora
+%ifarch aarch64
+%global efiarch aarch64
 %endif
 
 %description
@@ -30,7 +30,8 @@ applications that run under EFI (Extensible Firmware Interface).
 %package devel
 Summary: Development Libraries and headers for EFI
 Group: Development/System
-Obsoletes: gnu-efi < %{version}-%{release}
+Obsoletes: gnu-efi < 1:3.0.2-1
+Requires: gnu-efi
 
 %description devel
 This package contains development headers and libraries for developing
@@ -44,17 +45,21 @@ Group: Applications/System
 This package contains utilties for debugging and developing EFI systems.
 
 %prep
-%setup -q -n gnu-efi-3.0
+%setup -q -n gnu-efi-%{version}
 git init
-git config user.email "pjones@fedoraproject.org"
-git config user.name "Fedora Ninjas"
+git config user.email "gnu-efi-owner@redhat.com"
+git config user.name "RHEL Ninjas"
+git config sendemail.to "gnu-efi-owner@fedoraproject.org"
 git add .
 git commit -a -q -m "%{version} baseline."
 git am %{patches} </dev/null
+git config --unset user.email
+git config --unset user.name
 
 %build
 # Package cannot build with %{?_smp_mflags}.
 make
+make apps
 
 %install
 rm -rf %{buildroot}
@@ -66,9 +71,8 @@ make PREFIX=%{_prefix} LIBDIR=%{_libdir} INSTALLROOT=%{buildroot} install
 mkdir -p %{buildroot}/%{_libdir}/gnuefi
 mv %{buildroot}/%{_libdir}/*.lds %{buildroot}/%{_libdir}/*.o %{buildroot}/%{_libdir}/gnuefi
 
-make -C apps clean route80h.efi modelist.efi
 mkdir -p %{buildroot}/boot/efi/EFI/%{efidir}/
-mv apps/{route80h.efi,modelist.efi} %{buildroot}/boot/efi/EFI/%{efidir}/
+mv %{efiarch}/apps/{route80h.efi,modelist.efi} %{buildroot}/boot/efi/EFI/%{efidir}/
 
 %clean
 rm -rf %{buildroot}
@@ -86,6 +90,24 @@ rm -rf %{buildroot}
 %attr(0644,root,root) /boot/efi/EFI/%{efidir}/*.efi
 
 %changelog
+* Mon Jun 15 2015 Peter Jones <pjones@redhat.com> - 3.0.2-2
+- Fix .spec mismerge from upstream that causes ia32 to build.
+  Related: rhbz#1190191
+  Related: rhbz#1115843
+  Related: rhbz#1100048
+
+* Mon Jun 15 2015 Peter Jones <pjones@redhat.com> - 3.0.2-1
+- Update to 3.0.2
+  Related: rhbz#1190191
+  Related: rhbz#1115843
+  Related: rhbz#1100048
+- Fix base package requirement on subpackages
+
+* Fri Aug 22 2014 Kyle McMartin <kyle@fedoraproject.org> - 3.0w-0.1
+- New upstream version 3.0w
+- Add pjones' build fixes patch from that other distro.
+- Enable AArch64
+
 * Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 3.0u-2
 - Mass rebuild 2013-12-27
 
