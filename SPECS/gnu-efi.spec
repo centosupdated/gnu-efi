@@ -149,10 +149,14 @@ mv ia32/apps/{route80h.efi,modelist.efi} %{buildroot}/boot/efi/EFI/%{efidir}/ia3
 %{_includedir}/efi
 
 %files utils
-%dir %attr(0600,root,root) /boot/efi/EFI/%{efidir}/
-%attr(0600,root,root) /boot/efi/EFI/%{efidir}/*/*.efi
+%dir %attr(0700,root,root) /boot/efi/EFI/%{efidir}/
+%dir %attr(0700,root,root) /boot/efi/EFI/%{efidir}/*/
+%attr(0700,root,root) /boot/efi/EFI/%{efidir}/*/*.efi
 
 %changelog
+* Thu Jul 04 2019 Pablo Greco <pgreco@centosproject.org> - 3.0.8-2
+- Fix permissions on /boot/efi/... (pjones@redhat.com)
+
 * Thu Jul 19 2018 Peter Jones <pjones@redhat.com> - 3.0.8-2
 - Get rid of some stuff we don't want.
 
